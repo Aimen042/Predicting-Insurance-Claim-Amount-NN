@@ -1,0 +1,76 @@
+{
+  "threshold": 16717.01075,
+  "best_reg": [
+    "sgd",
+    0.001,
+    32
+  ],
+  "best_clf": [
+    "sgd",
+    0.01,
+    16
+  ],
+  "reg_epochs": 130,
+  "clf_epochs": 49,
+  "regression": [
+    {
+      "Model": "MLP (Neural Network)",
+      "MSE": 23299757.315,
+      "RMSE": 4826.982,
+      "MAE": 2460.807,
+      "R2": 0.849
+    },
+    {
+      "Model": "Linear Regression",
+      "MSE": 32798351.693,
+      "RMSE": 5726.985,
+      "MAE": 3899.69,
+      "R2": 0.787
+    },
+    {
+      "Model": "Random Forest",
+      "MSE": 19196106.484,
+      "RMSE": 4381.336,
+      "MAE": 2438.841,
+      "R2": 0.876
+    }
+  ],
+  "classification": [
+    {
+      "Model": "MLP (Neural Network)",
+      "Accuracy": 0.9353,
+      "Precision": 0.9231,
+      "Recall": 0.7826,
+      "F1": 0.8471
+    },
+    {
+      "Model": "Logistic Regression",
+      "Accuracy": 0.9254,
+      "Precision": 0.878,
+      "Recall": 0.7826,
+      "F1": 0.8276
+    },
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.9403,
+      "Precision": 0.9474,
+      "Recall": 0.7826,
+      "F1": 0.8571
+    }
+  ],
+  "split": [
+    935,
+    201,
+    201
+  ],
+  "examples": [
+    [
+      33707.57421875,
+      0.999367356300354
+    ],
+    [
+      3105.109375,
+      0.07311420887708664
+    ]
+  ]
+}

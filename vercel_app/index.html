@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insurance Claim Predictor – Neural Network</title>
+<style>
+  :root {
+    --ink: #14213d; --muted: #5c6b80; --line: #dde3ea; --bg: #f4f6f9;
+    --card: #ffffff; --accent: #1d4ed8; --ok: #0f7b4f; --warn: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { background: var(--ink); color: #fff; padding: 28px 20px; }
+  header .wrap, main { max-width: 980px; margin: 0 auto; }
+  header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: #c8d2e0; }
+  main { padding: 24px 20px 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+  h2 { font-size: 1.05rem; margin: 0 0 16px; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 6px; }
+  input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+                  font-size: .95rem; background: #fff; color: var(--ink); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .seg { display: flex; gap: 8px; }
+  .seg label { flex: 1; margin: 0; font-weight: 500; border: 1px solid var(--line); border-radius: 8px;
+               padding: 9px; text-align: center; cursor: pointer; }
+  .seg input { display: none; }
+  .seg input:checked + span { color: var(--accent); font-weight: 700; }
+  .seg label:has(input:checked) { border-color: var(--accent); background: #eef3ff; }
+  button { margin-top: 20px; width: 100%; padding: 12px; border: 0; border-radius: 8px;
+           background: var(--accent); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .examples { margin-top: 10px; display: flex; gap: 8px; }
+  .examples button { margin: 0; background: #fff; color: var(--accent); border: 1px solid var(--line);
+                     font-size: .8rem; padding: 7px; font-weight: 500; }
+  .metric { border-bottom: 1px solid var(--line); padding: 14px 0; }
+  .metric:last-of-type { border-bottom: 0; }
+  .metric .k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .metric .v { font-size: 2rem; font-weight: 700; margin-top: 4px; }
+  .bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin-top: 10px; }
+  .bar div { height: 100%; width: 0; background: var(--ok); transition: width .4s; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+  .badge.high { background: #fdecea; color: var(--warn); }
+  .badge.normal { background: #e7f6ee; color: var(--ok); }
+  .note { font-size: .8rem; color: var(--muted); line-height: 1.5; margin-top: 16px; }
+  .err { color: var(--warn); font-size: .9rem; margin-top: 12px; }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Insurance Claim Predictor</h1>
+    <p>Two multilayer perceptrons trained on 1,337 insurance records predict a customer's annual charges and flag high-cost claim risk.</p>
+  </div>
+</header>
+
+<main>
+  <form class="card" id="form">
+    <h2>Customer details</h2>
+    <div class="row">
+      <div><label for="age">Age</label><input id="age" type="number" min="18" max="100" value="40" required></div>
+      <div><label for="bmi">BMI</label><input id="bmi" type="number" min="10" max="70" step="0.1" value="30" required></div>
+    </div>
+    <div class="row">
+      <div><label for="children">Children / dependants</label><input id="children" type="number" min="0" max="10" value="1" required></div>
+      <div><label for="region">Region</label>
+        <select id="region">
+          <option value="northeast">Northeast</option><option value="northwest">Northwest</option>
+          <option value="southeast" selected>Southeast</option><option value="southwest">Southwest</option>
+        </select></div>
+    </div>
+    <label>Sex</label>
+    <div class="seg">
+      <label><input type="radio" name="sex" value="male" checked><span>Male</span></label>
+      <label><input type="radio" name="sex" value="female"><span>Female</span></label>
+    </div>
+    <label>Smoker</label>
+    <div class="seg">
+      <label><input type="radio" name="smoker" value="no" checked><span>No</span></label>
+      <label><input type="radio" name="smoker" value="yes"><span>Yes</span></label>
+    </div>
+    <button type="submit" id="go">Predict</button>
+    <div class="examples">
+      <button type="button" data-ex='{"age":45,"sex":"male","bmi":31,"children":2,"smoker":"yes","region":"southeast"}'>Example: 45, smoker</button>
+      <button type="button" data-ex='{"age":25,"sex":"female","bmi":22,"children":0,"smoker":"no","region":"northwest"}'>Example: 25, non-smoker</button>
+    </div>
+    <div class="err" id="err"></div>
+  </form>
+
+  <section class="card">
+    <h2>Prediction</h2>
+    <div id="result" class="empty">Enter the customer's details and press Predict.</div>
+    <p class="note">Regression MLP: 9 → 64 → 32 → 16 → 1 (ReLU, trained on log charges).
+      Classification MLP: 9 → 32 → 16 → 1 (sigmoid). “High-cost” means charges above the
+      75th percentile of the training data. For coursework demonstration only, not real pricing advice.</p>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const money = (v) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  document.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => {
+    const ex = JSON.parse(b.dataset.ex);
+    ["age", "bmi", "children", "region"].forEach((k) => ($(k).value = ex[k]));
+    document.querySelector(`input[name=sex][value=${ex.sex}]`).checked = true;
+    document.querySelector(`input[name=smoker][value=${ex.smoker}]`).checked = true;
+    $("form").requestSubmit();
+  }));
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("err").textContent = "";
+    $("go").disabled = true;
+    const body = {
+      age: +$("age").value, bmi: +$("bmi").value, children: +$("children").value, region: $("region").value,
+      sex: document.querySelector("input[name=sex]:checked").value,
+      smoker: document.querySelector("input[name=smoker]:checked").value,
+    };
+    try {
+      const res = await fetch("/api/predict", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      const pct = (data.high_cost_probability * 100).toFixed(1);
+      $("result").className = "";
+      $("result").innerHTML = `
+        <div class="metric"><div class="k">Predicted annual charges</div><div class="v">${money(data.predicted_charges)}</div></div>
+        <div class="metric"><div class="k">High-cost claim risk</div>
+          <div class="v">${pct}%</div>
+          <div class="bar"><div style="width:${pct}%;background:${data.high_cost ? "var(--warn)" : "var(--ok)"}"></div></div>
+          <p><span class="badge ${data.high_cost ? "high" : "normal"}">${data.high_cost ? "High-cost claim" : "Normal claim"}</span>
+          &nbsp;threshold ${money(data.threshold)}</p></div>`;
+    } catch (err) {
+      $("err").textContent = err.message;
+    } finally {
+      $("go").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

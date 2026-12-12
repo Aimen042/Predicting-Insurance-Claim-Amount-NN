@@ -1,0 +1,4 @@
+Model,Accuracy,Precision,Recall,F1
+MLP (Neural Network),0.9353,0.9231,0.7826,0.8471
+Logistic Regression,0.9254,0.878,0.7826,0.8276
+Random Forest,0.9403,0.9474,0.7826,0.8571
