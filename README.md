@@ -4,12 +4,7 @@ Two multilayer perceptrons (MLPs) built with TensorFlow/Keras that predict **how
 
 > Course project for **CSC-449 Neural Networks & Fuzzy Logic** (Complex Computing Problem, Finance domain), Bahria University, Karachi Campus.
 
-**Live demo:** https://your-app.vercel.app <!-- replace with your Vercel URL -->
-
-![Web app screenshot](figures/app_screenshot.png)
-<!-- Replace figures/app_screenshot.png with a screenshot of your deployed app if you like. -->
-
----
+**Live demo:** https://predicting-insurance-claim-amount-n-three.vercel.app/ <!-- replace with your Vercel URL -->
 
 ## Table of contents
 
@@ -63,10 +58,6 @@ An insurer sets premiums and keeps money in reserve based on how much it expects
 - Age (0.30) and BMI (0.20) matter next; sex, children and region are weak.
 - There is an **interaction**: BMI matters a lot for smokers but little for non-smokers. Linear models struggle with this; neural networks can learn it.
 - Charges are heavily right-skewed (skewness 1.52).
-
-<p align="center">
-  <img src="figures/02_feature_relationships.png" width="90%" alt="Charges versus age, BMI and smoking status">
-</p>
 
 ## 3. Approach
 
@@ -123,13 +114,6 @@ Test set: 201 customers never used for training or tuning.
 - The MLP clearly beats the linear baselines: its typical error is about $2,460 instead of $3,900, because it learns the smoker x BMI interaction.
 - A Random Forest is slightly better. That is common on small tabular datasets with sharp threshold rules; neural networks gain most on large or unstructured data.
 - All three classifiers find the same share of high-cost customers (recall 0.78). The ones they miss are mostly non-smokers with unexpectedly large bills that the six features cannot explain.
-
-<p align="center">
-  <img src="figures/05_training_curves.png" width="95%" alt="Training and validation curves">
-</p>
-<p align="center">
-  <img src="figures/07_pred_vs_actual.png" width="80%" alt="Predicted versus actual charges and residuals">
-</p>
 
 More plots and result tables are in [`figures/`](figures): charge distribution, correlation heatmap, optimizer experiments, confusion matrix, and CSV/JSON metrics.
 
