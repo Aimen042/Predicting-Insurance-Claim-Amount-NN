@@ -1,0 +1,11 @@
+[project]
+name = "insurance-claim-predictor"
+version = "1.0.0"
+description = "Insurance claim prediction with neural networks (CSC-449 CCP)"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+]
+
+[tool.vercel]
+entrypoint = "api.predict:app"

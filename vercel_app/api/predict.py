@@ -1,4 +1,4 @@
-"""Vercel serverless function: POST /api/predict
+"""Vercel Python function: POST /api/predict (also serves the web page at /)
 
 Loads the two trained MLPs (exported from Keras to model.json) and runs the
 forward pass with NumPy, so the deployment stays far below Vercel's size limit.
@@ -110,3 +110,58 @@ class handler(BaseHTTPRequestHandler):
             self._send(400, {"error": f"Missing field: {e.args[0]}"})
         except (ValueError, TypeError) as e:
             self._send(400, {"error": f"Invalid input: {e}"})
+
+
+# ---------------------------------------------------------------------------
+# WSGI application (Vercel's primary Python entrypoint: the variable `app`).
+# It answers POST /api/predict and also serves index.html for every other GET,
+# so the app works whether Vercel routes only /api/* or every URL to Python.
+# ---------------------------------------------------------------------------
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_JSON_HEADERS = [
+    ("Content-Type", "application/json"),
+    ("Access-Control-Allow-Origin", "*"),
+    ("Access-Control-Allow-Methods", "POST, GET, OPTIONS"),
+    ("Access-Control-Allow-Headers", "Content-Type"),
+]
+
+
+def _read_index():
+    for folder in (os.path.dirname(_HERE), os.getcwd()):
+        path = os.path.join(folder, "index.html")
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                return f.read()
+    return b"<h1>Insurance Claim Predictor</h1><p>index.html not found. Use POST /api/predict.</p>"
+
+
+def app(environ, start_response):
+    method = environ.get("REQUEST_METHOD", "GET").upper()
+    path = environ.get("PATH_INFO", "/")
+
+    def reply(status, payload):
+        body = json.dumps(payload).encode()
+        start_response(status, _JSON_HEADERS + [("Content-Length", str(len(body)))])
+        return [body]
+
+    if path.rstrip("/") == "/api/predict":
+        if method == "OPTIONS":
+            return reply("204 No Content", {})
+        if method == "GET":
+            return reply("200 OK", {"status": "ok", "usage": "POST JSON with age, sex, bmi, children, smoker, region"})
+        if method == "POST":
+            try:
+                length = int(environ.get("CONTENT_LENGTH") or 0)
+                data = json.loads(environ["wsgi.input"].read(length) or b"{}")
+                return reply("200 OK", predict(data))
+            except KeyError as e:
+                return reply("400 Bad Request", {"error": f"Missing field: {e.args[0]}"})
+            except (ValueError, TypeError) as e:
+                return reply("400 Bad Request", {"error": f"Invalid input: {e}"})
+        return reply("405 Method Not Allowed", {"error": "use POST"})
+
+    if method == "GET":
+        body = _read_index()
+        start_response("200 OK", [("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(body)))])
+        return [body]
+    return reply("404 Not Found", {"error": "not found"})

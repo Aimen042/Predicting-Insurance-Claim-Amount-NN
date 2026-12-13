@@ -6,6 +6,9 @@ Two multilayer perceptrons (MLPs) built with TensorFlow/Keras that predict **how
 
 **Live demo:** https://your-app.vercel.app <!-- replace with your Vercel URL -->
 
+![Web app screenshot](figures/app_screenshot.png)
+<!-- Replace figures/app_screenshot.png with a screenshot of your deployed app if you like. -->
+
 ---
 
 ## Table of contents
@@ -53,6 +56,17 @@ An insurer sets premiums and keeps money in reserve based on how much it expects
 | `charges` | float (USD) | Annual medical costs billed to the insurer (**regression target**) |
 
 **Classification target (`high_cost`)** is derived: it is 1 when `charges` is above **$16,717**, the 75th percentile of the *training* charges, so 25 % of customers are labelled high-cost. `charges` is never used as an input.
+
+**What the data show** (see [`figures/`](figures)):
+
+- Smoking is by far the strongest cost driver (correlation 0.79 with charges). Smokers average about $32,000 versus about $8,400 for non-smokers.
+- Age (0.30) and BMI (0.20) matter next; sex, children and region are weak.
+- There is an **interaction**: BMI matters a lot for smokers but little for non-smokers. Linear models struggle with this; neural networks can learn it.
+- Charges are heavily right-skewed (skewness 1.52).
+
+<p align="center">
+  <img src="figures/02_feature_relationships.png" width="90%" alt="Charges versus age, BMI and smoking status">
+</p>
 
 ## 3. Approach
 
@@ -110,6 +124,15 @@ Test set: 201 customers never used for training or tuning.
 - A Random Forest is slightly better. That is common on small tabular datasets with sharp threshold rules; neural networks gain most on large or unstructured data.
 - All three classifiers find the same share of high-cost customers (recall 0.78). The ones they miss are mostly non-smokers with unexpectedly large bills that the six features cannot explain.
 
+<p align="center">
+  <img src="figures/05_training_curves.png" width="95%" alt="Training and validation curves">
+</p>
+<p align="center">
+  <img src="figures/07_pred_vs_actual.png" width="80%" alt="Predicted versus actual charges and residuals">
+</p>
+
+More plots and result tables are in [`figures/`](figures): charge distribution, correlation heatmap, optimizer experiments, confusion matrix, and CSV/JSON metrics.
+
 ## 6. How the deployment works
 
 Vercel runs Python code as serverless functions with a **250 MB size limit**, and TensorFlow alone is larger than that. A trained neural network is only numbers (weights and biases), and making a prediction is just matrix multiplication plus activation functions. So:
@@ -138,10 +161,11 @@ Browser (index.html)  --POST JSON-->  /api/predict (Vercel function)
 ├── models/                      # saved Keras models and preprocessing (created by insurance_nn.py)
 └── vercel_app/                  # the only folder deployed to Vercel
     ├── index.html               # web page: form and results
-    ├── vercel.json              # Vercel function settings
+    ├── pyproject.toml           # tells Vercel the Python entrypoint (api.predict:app) and dependencies
+    ├── vercel.json              # minimal Vercel config
     ├── requirements.txt         # only "numpy"
     └── api/
-        ├── predict.py           # serverless function: POST /api/predict
+        ├── predict.py           # Python function: POST /api/predict (WSGI `app`), also serves the page
         └── model.json           # exported weights (created by insurance_nn.py)
 ```
 
@@ -189,6 +213,8 @@ vercel --prod
 ```
 
 If you retrain the model, commit the new `vercel_app/api/model.json` and push; Vercel redeploys automatically.
+
+**Troubleshooting:** if the build fails with `PYTHON_ENTRYPOINT_NOT_FOUND`, check that Root Directory is `vercel_app` and that `vercel_app/pyproject.toml` is committed; it contains `[tool.vercel] entrypoint = "api.predict:app"`.
 
 ## 10. API reference
 
@@ -249,6 +275,6 @@ curl -X POST https://your-app.vercel.app/api/predict \
 
 - Dataset: Choi, M. (2018). *Medical Cost Personal Datasets*. Kaggle. Originally from Lantz, B., *Machine Learning with R*.
 - Built with TensorFlow/Keras, scikit-learn, pandas, NumPy, matplotlib and seaborn.
-- **Author:** Aimen, Bahria University, Karachi Campus.
+- **Author:** Aimen Abdullah, Bahria University, Karachi Campus.
 
 This is an educational project. Its predictions are for demonstration only and must not be used to set real insurance prices or to make decisions about real people.
